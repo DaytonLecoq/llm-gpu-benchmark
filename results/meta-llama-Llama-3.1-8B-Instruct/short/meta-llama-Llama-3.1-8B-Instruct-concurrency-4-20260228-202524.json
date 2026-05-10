@@ -1,0 +1,60 @@
+{
+  "metadata": {
+    "timestamp": "2026-02-28T20:24:50.893859",
+    "model": "meta-llama/Llama-3.1-8B-Instruct",
+    "base_url": "http://localhost:8000",
+    "vllm_version": "0.16.1rc1.dev109+ge3eb146f7",
+    "nvidia_driver": "591.74",
+    "cuda_version": "Field \"cuda_version\" is not a valid field to query.",
+    "wsl_kernel": "6.6.75.1-microsoft-standard-WSL2",
+    "gpu_name": "NVIDIA GeForce RTX 5090",
+    "cpu_count": 24,
+    "total_ram_gb": 15.49
+  },
+  "model": "meta-llama/Llama-3.1-8B-Instruct",
+  "timestamp": "2026-02-28T20:25:24.810653",
+  "workload": "short",
+  "max_tokens": 256,
+  "num_requests": 20,
+  "concurrency": 4,
+  "measure_ttft": false,
+  "successful_requests": 20,
+  "failed_requests": 0,
+  "total_time_sec": 16.840826749801636,
+  "latency": {
+    "mean_ms": 3363.6144518852234,
+    "median_ms": 3357.5340509414673,
+    "p50_ms": 3357.5340509414673,
+    "p95_ms": 3462.677478790283,
+    "p99_ms": 3472.186756134033,
+    "min_ms": 3272.604465484619,
+    "max_ms": 3474.5640754699707,
+    "stddev_ms": 62.273256888829174
+  },
+  "throughput": {
+    "mean_tokens_per_sec": 76.13328486070927,
+    "median_tokens_per_sec": 76.24643487239709,
+    "total_completion_tokens": 5120,
+    "aggregate_tokens_per_sec": 304.0230789180411
+  },
+  "gpu": {
+    "mean_utilization": 99.0,
+    "median_utilization": 99.0,
+    "max_utilization": 99.0,
+    "vram_used_mb": 30490.0,
+    "vram_used_gb": 29.775390625,
+    "mean_temp": 65.9375,
+    "max_temp": 70.0,
+    "samples": 32
+  },
+  "system": {
+    "mean_cpu_percent": 5.1535714285714285,
+    "max_cpu_percent": 6.6,
+    "mean_ram_used_gb": 3.263576098850795,
+    "max_ram_used_gb": 3.2790870666503906,
+    "mean_ram_percent": 21.08214285714286,
+    "max_ram_percent": 21.2,
+    "samples": 28
+  },
+  "requests_per_sec": 1.187590152023598
+}

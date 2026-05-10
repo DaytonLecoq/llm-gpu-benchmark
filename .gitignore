@@ -1,0 +1,57 @@
+# Python bytecode & caches
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS metadata
+.DS_Store
+Thumbs.db
+*Zone.Identifier
+
+# Runtime / debug logs
+*.log
+
+# Installer artifacts
+*.deb
+*.rpm
+
+# Secrets & credentials
+.env
+.env.*
+*.token
+*.key
+
+# ML model weights (HF cache lives in ~/.cache/huggingface/, not in the repo)
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.ckpt
+*.gguf
+*.onnx
+
+# Model caches (in case HF_HOME or similar ever points into the repo)
+.cache/
+hf_cache/
+models/
+
+# Private / local-only files
+misc/

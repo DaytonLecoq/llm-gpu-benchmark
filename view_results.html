@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>vLLM Benchmark Results</title>
+    <!-- NOTE: Requires internet connection for Chart.js CDN. Charts won't render offline, but table view still works. -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+        }
+
+        h1 {
+            color: #2d3748;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            color: #718096;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .file-input-section {
+            background: #f7fafc;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            border: 2px dashed #cbd5e0;
+        }
+
+        .file-input-section h3 {
+            color: #2d3748;
+            margin-bottom: 15px;
+        }
+
+        .file-input-section p {
+            color: #718096;
+            margin-bottom: 15px;
+            line-height: 1.6;
+        }
+
+        input[type="file"] {
+            display: block;
+            margin-bottom: 10px;
+            padding: 10px;
+            border: 1px solid #cbd5e0;
+            border-radius: 4px;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .metric-card h3 {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .metric-card .value {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .metric-card .label {
+            font-size: 0.85em;
+            opacity: 0.8;
+        }
+
+        .chart-container {
+            margin-bottom: 40px;
+            background: #f7fafc;
+            padding: 20px;
+            border-radius: 8px;
+        }
+
+        .chart-container h2 {
+            color: #2d3748;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        canvas {
+            max-height: 400px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 40px;
+            background: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        th {
+            background: #2d3748;
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+
+        td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        tr:hover {
+            background: #f7fafc;
+        }
+
+        .optimal-row {
+            background: #c6f6d5 !important;
+            font-weight: 600;
+        }
+
+        .error {
+            background: #fed7d7;
+            color: #c53030;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>vLLM Benchmark Results</h1>
+        <p class="subtitle">Interactive dashboard for analyzing inference performance</p>
+
+        <div class="file-input-section">
+            <h3>Load Your Results</h3>
+            <p>Select all your JSON result files (e.g., concurrency-1.json, concurrency-2.json, etc.)</p>
+            <p><strong>Comparison Mode:</strong> Load multiple result sets (e.g., FP16 + FP8) to compare them side-by-side</p>
+            <input type="file" id="fileInput" multiple accept=".json">
+            <p style="margin-top: 10px; font-size: 0.9em; color: #4a5568;">
+                <strong>Tip:</strong> In WSL2, copy results to Windows: <code>cp -r results /mnt/c/Users/YourName/Desktop/</code>
+            </p>
+            <div id="resultSets" style="margin-top: 15px;"></div>
+        </div>
+
+        <div id="error" class="error hidden"></div>
+
+        <div id="results" class="hidden">
+            <div class="metrics-grid" id="metricsGrid"></div>
+
+            <div class="chart-container">
+                <h2>Throughput vs Concurrency</h2>
+                <canvas id="throughputChart"></canvas>
+            </div>
+
+            <div class="chart-container">
+                <h2>Latency vs Concurrency</h2>
+                <canvas id="latencyChart"></canvas>
+            </div>
+
+            <div class="chart-container">
+                <h2>GPU Utilization vs Concurrency</h2>
+                <canvas id="gpuUtilChart"></canvas>
+            </div>
+
+            <div class="chart-container">
+                <h2>GPU Temperature vs Concurrency</h2>
+                <canvas id="tempChart"></canvas>
+            </div>
+
+            <div class="chart-container">
+                <h2>VRAM Usage vs Concurrency</h2>
+                <canvas id="vramChart"></canvas>
+            </div>
+
+            <div class="chart-container">
+                <h2>Detailed Results Table</h2>
+                <table id="resultsTable"></table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let resultSets = [];  // Array of {name: string, results: array}
+        let currentSetIndex = 0;
+
+        document.getElementById('fileInput').addEventListener('change', async (e) => {
+            const files = Array.from(e.target.files);
+            const newResults = [];
+
+            for (const file of files) {
+                try {
+                    const text = await file.text();
+                    const data = JSON.parse(text);
+                    newResults.push(data);
+                } catch (err) {
+                    showError(`Error loading ${file.name}: ${err.message}`);
+                    return;
+                }
+            }
+
+            if (newResults.length === 0) {
+                showError('No valid JSON files loaded');
+                return;
+            }
+
+            // Sort by concurrency
+            newResults.sort((a, b) => (a.concurrency || 0) - (b.concurrency || 0));
+
+            // Determine set name from metadata or filename
+            const setName = newResults[0].metadata?.model || newResults[0].model || `Result Set ${resultSets.length + 1}`;
+            
+            resultSets.push({
+                name: setName,
+                results: newResults
+            });
+
+            hideError();
+            updateResultSetsList();
+            displayResults();
+        });
+
+        function updateResultSetsList() {
+            const container = document.getElementById('resultSets');
+            if (resultSets.length === 0) {
+                container.innerHTML = '';
+                return;
+            }
+
+            let html = '<div style="background: white; padding: 15px; border-radius: 4px; margin-top: 10px;">';
+            html += '<h4 style="margin-bottom: 10px;">Loaded Result Sets:</h4>';
+            
+            resultSets.forEach((set, idx) => {
+                const isActive = idx === currentSetIndex;
+                html += `<div style="display: flex; align-items: center; margin-bottom: 8px;">`;
+                html += `<input type="radio" name="resultSet" id="set${idx}" ${isActive ? 'checked' : ''} onchange="switchResultSet(${idx})">`;
+                html += `<label for="set${idx}" style="margin-left: 8px; cursor: pointer;">${set.name} (${set.results.length} runs)</label>`;
+                html += `</div>`;
+            });
+            
+            html += '</div>';
+            container.innerHTML = html;
+        }
+
+        window.switchResultSet = function(index) {
+            currentSetIndex = index;
+            displayResults();
+        };
+
+        function showError(message) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = message;
+            errorDiv.classList.remove('hidden');
+            document.getElementById('results').classList.add('hidden');
+        }
+
+        function hideError() {
+            document.getElementById('error').classList.add('hidden');
+        }
+
+        function displayResults() {
+            if (resultSets.length === 0) return;
+            
+            document.getElementById('results').classList.remove('hidden');
+            
+            const results = resultSets[currentSetIndex].results;
+            
+            // Find optimal result (best throughput/latency balance)
+            const scores = results.map(r => {
+                const throughput = r.throughput.aggregate_tokens_per_sec;
+                const latency = r.latency.p95_ms;
+                return throughput / (latency / 100);
+            });
+            const optimalIdx = scores.indexOf(Math.max(...scores));
+            const optimal = results[optimalIdx];
+
+            // Display key metrics
+            displayMetrics(optimal);
+
+            // Display charts (with comparison if multiple sets)
+            displayThroughputChart();
+            displayLatencyChart();
+            displayGPUUtilChart();
+            displayTempChart();
+            displayVRAMChart();
+
+            // Display table
+            displayTable(optimalIdx);
+        }
+
+        function displayMetrics(optimal) {
+            const grid = document.getElementById('metricsGrid');
+            grid.innerHTML = `
+                <div class="metric-card">
+                    <h3>Optimal Concurrency</h3>
+                    <div class="value">${optimal.concurrency}</div>
+                    <div class="label">Best balance</div>
+                </div>
+                <div class="metric-card">
+                    <h3>Throughput</h3>
+                    <div class="value">${optimal.throughput.aggregate_tokens_per_sec.toFixed(1)}</div>
+                    <div class="label">tokens/sec</div>
+                </div>
+                <div class="metric-card">
+                    <h3>P95 Latency</h3>
+                    <div class="value">${optimal.latency.p95_ms.toFixed(1)}</div>
+                    <div class="label">milliseconds</div>
+                </div>
+                <div class="metric-card">
+                    <h3>GPU Utilization</h3>
+                    <div class="value">${optimal.gpu.mean_utilization.toFixed(1)}%</div>
+                    <div class="label">mean</div>
+                </div>
+                <div class="metric-card">
+                    <h3>VRAM Usage</h3>
+                    <div class="value">${optimal.gpu.vram_used_gb.toFixed(1)}</div>
+                    <div class="label">GB</div>
+                </div>
+                <div class="metric-card">
+                    <h3>GPU Temperature</h3>
+                    <div class="value">${optimal.gpu.mean_temp.toFixed(1)}°C</div>
+                    <div class="label">mean</div>
+                </div>
+            `;
+        }
+
+        function displayThroughputChart() {
+            const ctx = document.getElementById('throughputChart').getContext('2d');
+            
+            // Clear existing chart
+            if (window.throughputChartInstance) {
+                window.throughputChartInstance.destroy();
+            }
+            
+            const results = resultSets[currentSetIndex].results;
+            const colors = ['#667eea', '#ed8936', '#48bb78', '#e53e3e', '#9b59b6'];
+            
+            // If multiple result sets, show comparison
+            const datasets = resultSets.map((set, idx) => ({
+                label: set.name,
+                data: set.results.map(r => r.throughput.aggregate_tokens_per_sec),
+                borderColor: colors[idx % colors.length],
+                backgroundColor: `${colors[idx % colors.length]}33`,
+                borderWidth: 3,
+                fill: idx === currentSetIndex,
+                tension: 0.4,
+                hidden: idx !== currentSetIndex && resultSets.length > 1
+            }));
+            
+            window.throughputChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: results.map(r => `Concurrency ${r.concurrency}`),
+                    datasets: datasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: { display: resultSets.length > 1 }
+                    },
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        function displayLatencyChart() {
+            const ctx = document.getElementById('latencyChart').getContext('2d');
+            
+            if (window.latencyChartInstance) {
+                window.latencyChartInstance.destroy();
+            }
+            
+            const results = resultSets[currentSetIndex].results;
+            
+            window.latencyChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: results.map(r => `Concurrency ${r.concurrency}`),
+                    datasets: [
+                        {
+                            label: 'P50',
+                            data: results.map(r => r.latency.p50_ms),
+                            borderColor: '#48bb78',
+                            borderWidth: 2,
+                            fill: false
+                        },
+                        {
+                            label: 'P95',
+                            data: results.map(r => r.latency.p95_ms),
+                            borderColor: '#ed8936',
+                            borderWidth: 2,
+                            fill: false
+                        },
+                        {
+                            label: 'P99',
+                            data: results.map(r => r.latency.p99_ms),
+                            borderColor: '#e53e3e',
+                            borderWidth: 2,
+                            fill: false
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        function displayGPUUtilChart() {
+            const ctx = document.getElementById('gpuUtilChart').getContext('2d');
+            
+            if (window.gpuUtilChartInstance) {
+                window.gpuUtilChartInstance.destroy();
+            }
+            
+            const results = resultSets[currentSetIndex].results;
+            
+            window.gpuUtilChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: results.map(r => `Concurrency ${r.concurrency}`),
+                    datasets: [
+                        {
+                            label: 'Mean GPU Utilization (%)',
+                            data: results.map(r => r.gpu.mean_utilization),
+                            backgroundColor: 'rgba(102, 126, 234, 0.7)',
+                            borderColor: '#667eea',
+                            borderWidth: 2
+                        },
+                        {
+                            label: 'Max GPU Utilization (%)',
+                            data: results.map(r => r.gpu.max_utilization),
+                            backgroundColor: 'rgba(237, 137, 54, 0.7)',
+                            borderColor: '#ed8936',
+                            borderWidth: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        y: { beginAtZero: true, max: 100 }
+                    }
+                }
+            });
+        }
+
+        function displayTempChart() {
+            const ctx = document.getElementById('tempChart').getContext('2d');
+            
+            if (window.tempChartInstance) {
+                window.tempChartInstance.destroy();
+            }
+            
+            const results = resultSets[currentSetIndex].results;
+            
+            window.tempChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: results.map(r => `Concurrency ${r.concurrency}`),
+                    datasets: [
+                        {
+                            label: 'Mean Temperature (°C)',
+                            data: results.map(r => r.gpu.mean_temp),
+                            borderColor: '#ed8936',
+                            backgroundColor: 'rgba(237, 137, 54, 0.1)',
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Max Temperature (°C)',
+                            data: results.map(r => r.gpu.max_temp),
+                            borderColor: '#e53e3e',
+                            backgroundColor: 'rgba(229, 62, 62, 0.1)',
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        y: { beginAtZero: false }
+                    }
+                }
+            });
+        }
+
+        function displayVRAMChart() {
+            const ctx = document.getElementById('vramChart').getContext('2d');
+            
+            if (window.vramChartInstance) {
+                window.vramChartInstance.destroy();
+            }
+            
+            const results = resultSets[currentSetIndex].results;
+            
+            window.vramChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: results.map(r => `Concurrency ${r.concurrency}`),
+                    datasets: [{
+                        label: 'VRAM Usage (GB)',
+                        data: results.map(r => r.gpu.vram_used_gb),
+                        backgroundColor: 'rgba(118, 75, 162, 0.7)',
+                        borderColor: '#764ba2',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        function displayTable(optimalIdx) {
+            const results = resultSets[currentSetIndex].results;
+            const table = document.getElementById('resultsTable');
+            let html = `
+                <thead>
+                    <tr>
+                        <th>Concurrency</th>
+                        <th>Throughput (tok/s)</th>
+                        <th>P50 (ms)</th>
+                        <th>P95 (ms)</th>
+                        <th>P99 (ms)</th>
+                        <th>Mean GPU %</th>
+                        <th>Max GPU %</th>
+                        <th>VRAM (GB)</th>
+                        <th>Mean Temp</th>
+                        <th>Max Temp</th>
+                        <th>Failed</th>
+                    </tr>
+                </thead>
+                <tbody>
+            `;
+
+            results.forEach((r, idx) => {
+                const rowClass = idx === optimalIdx ? 'optimal-row' : '';
+                html += `
+                    <tr class="${rowClass}">
+                        <td>${r.concurrency}${idx === optimalIdx ? ' (optimal)' : ''}</td>
+                        <td>${r.throughput.aggregate_tokens_per_sec.toFixed(1)}</td>
+                        <td>${r.latency.p50_ms.toFixed(1)}</td>
+                        <td>${r.latency.p95_ms.toFixed(1)}</td>
+                        <td>${r.latency.p99_ms.toFixed(1)}</td>
+                        <td>${r.gpu.mean_utilization.toFixed(1)}%</td>
+                        <td>${r.gpu.max_utilization.toFixed(1)}%</td>
+                        <td>${r.gpu.vram_used_gb.toFixed(1)}</td>
+                        <td>${r.gpu.mean_temp.toFixed(1)}°C</td>
+                        <td>${r.gpu.max_temp.toFixed(1)}°C</td>
+                        <td>${r.failed_requests || 0}</td>
+                    </tr>
+                `;
+            });
+
+            html += '</tbody>';
+            table.innerHTML = html;
+        }
+    </script>
+</body>
+</html>
