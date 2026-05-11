@@ -26,7 +26,6 @@ class ResultsAnalyzer:
             try:
                 with open(filepath, 'r') as f:
                     data = json.load(f)
-                    # Handle both single result and list of results
                     if isinstance(data, list):
                         self.results.extend(data)
                     else:
@@ -49,13 +48,11 @@ class ResultsAnalyzer:
     def generate_concurrency_graphs(self, model_name: str = None):
         """Generate graphs comparing metrics across concurrency levels"""
         
-        # Filter results
         if model_name:
             results = self.filter_by_model(model_name)
         else:
             results = self.results
         
-        # Filter only results with concurrency
         results = [r for r in results if 'concurrency' in r]
         
         if not results:
@@ -64,7 +61,6 @@ class ResultsAnalyzer:
         
         results = self.sort_by_concurrency(results)
         
-        # Extract data
         concurrency_levels = [r['concurrency'] for r in results]
         aggregate_throughputs = [r['throughput']['aggregate_tokens_per_sec'] for r in results]
         latency_means = [r['latency']['mean_ms'] for r in results]
@@ -77,11 +73,9 @@ class ResultsAnalyzer:
         gpu_temps_mean = [r['gpu']['mean_temp'] for r in results]
         gpu_temps_max = [r['gpu']['max_temp'] for r in results]
         
-        # Create output directory
         graphs_dir = os.path.join(self.results_dir, 'graphs')
         os.makedirs(graphs_dir, exist_ok=True)
         
-        # Set style
         plt.style.use('seaborn-v0_8-darkgrid')
         
         # Graph 1: Aggregate Throughput vs Concurrency
@@ -209,7 +203,6 @@ class ResultsAnalyzer:
     def generate_summary_report(self, model_name: str = None):
         """Generate a text summary report"""
         
-        # Filter results
         if model_name:
             results = self.filter_by_model(model_name)
         else:
@@ -235,7 +228,6 @@ class ResultsAnalyzer:
         optimal_idx = scores.index(max(scores))
         optimal_result = results[optimal_idx]
         
-        # Generate report
         report_lines = []
         report_lines.append("=" * 80)
         report_lines.append("VLLM BENCHMARK SUMMARY REPORT")
@@ -288,9 +280,9 @@ class ResultsAnalyzer:
                                  min_conc['throughput']['aggregate_tokens_per_sec'])
         latency_increase = (max_conc['latency']['p95_ms'] / min_conc['latency']['p95_ms'])
         
-        report_lines.append(f"• Throughput improvement (concurrency {max_conc['concurrency']} vs {min_conc['concurrency']}): {throughput_improvement:.2f}x")
-        report_lines.append(f"• Latency increase (concurrency {max_conc['concurrency']} vs {min_conc['concurrency']}): {latency_increase:.2f}x")
-        report_lines.append(f"• Optimal concurrency for throughput/latency balance: {optimal_result['concurrency']}")
+        report_lines.append(f"- Throughput improvement (concurrency {max_conc['concurrency']} vs {min_conc['concurrency']}): {throughput_improvement:.2f}x")
+        report_lines.append(f"- Latency increase (concurrency {max_conc['concurrency']} vs {min_conc['concurrency']}): {latency_increase:.2f}x")
+        report_lines.append(f"- Optimal concurrency for throughput/latency balance: {optimal_result['concurrency']}")
         
         # Thermal analysis
         max_temp = max(r['gpu']['max_temp'] for r in results)
@@ -301,20 +293,17 @@ class ResultsAnalyzer:
         else:
             report_lines.append(f"✓ Thermal headroom: Max temp {max_temp:.1f}°C (safe)")
 
-        # Additional summary stats
         temp_increase = max_conc['gpu']['max_temp'] - min_conc['gpu']['mean_temp']
-        report_lines.append(f"• Temperature rise from concurrency {min_conc['concurrency']} to {max_conc['concurrency']}: +{temp_increase:.1f}°C")
-        report_lines.append(f"• VRAM at concurrency {max_conc['concurrency']}: {max_conc['gpu']['vram_used_gb']:.1f} GB")
+        report_lines.append(f"- Temperature rise from concurrency {min_conc['concurrency']} to {max_conc['concurrency']}: +{temp_increase:.1f}°C")
+        report_lines.append(f"- VRAM at concurrency {max_conc['concurrency']}: {max_conc['gpu']['vram_used_gb']:.1f} GB")
         
         report_lines.append("")
         report_lines.append("=" * 80)
         
         report_text = "\n".join(report_lines)
         
-        # Print to console
         print("\n" + report_text)
         
-        # Save to file inside results directory
         report_path = os.path.join(self.results_dir, 'findings.md')
         
         with open(report_path, 'w') as f:

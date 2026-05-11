@@ -69,11 +69,11 @@ For SM120 kernel compilation, the installed toolkit (`nvcc`) must be 13.0+. The 
 
 ### `nvidia-smi not found` in WSL2
 
-WSL2 inherits the Windows NVIDIA driver — you don't install drivers inside WSL2. If `nvidia-smi` is missing, either the Windows driver is out of date or WSL2 GPU support isn't enabled. Install/update the NVIDIA driver on Windows, then restart WSL2 (`wsl --shutdown` in PowerShell).
+WSL2 inherits the Windows NVIDIA driver - you don't install drivers inside WSL2. If `nvidia-smi` is missing, either the Windows driver is out of date or WSL2 GPU support isn't enabled. Install/update the NVIDIA driver on Windows, then restart WSL2 (`wsl --shutdown` in PowerShell).
 
 ### Missing `nvcc` at runtime
 
-vLLM nightly with the flashinfer backend JIT-compiles kernels at runtime — that needs `nvcc` on PATH, not just runtime libraries. See the CUDA 13.1 install steps above.
+vLLM nightly with the flashinfer backend JIT-compiles kernels at runtime - that needs `nvcc` on PATH, not just runtime libraries. See the CUDA 13.1 install steps above.
 
 ---
 
@@ -86,7 +86,7 @@ Always work in the WSL2 native filesystem:
 # GOOD (native ext4, fast):
 cd ~/llm-gpu-benchmark
 
-# BAD (cross-OS via 9P, 10-100× slower):
+# BAD (cross-OS via 9P, 10-100x slower):
 cd /mnt/c/Users/YourName/llm-gpu-benchmark
 ```
 
@@ -143,7 +143,7 @@ Harmless. vLLM will log:
 ```
 Using 'pin_memory=False' as WSL is detected. This may slow down the performance.
 ```
-Expected on WSL — small perf cost vs. bare-metal Linux, doesn't affect benchmark validity.
+Expected on WSL - small perf cost vs. bare-metal Linux, doesn't affect benchmark validity.
 
 ### Expected disk usage
 
@@ -151,7 +151,7 @@ Expected on WSL — small perf cost vs. bare-metal Linux, doesn't affect benchma
 - Llama 3.1 8B weights (FP16): ~15 GB, FP8: ~8 GB, NVFP4: ~4 GB
 - Results + graphs: <100 MB
 
-Roughly 20–30 GB in the WSL2 filesystem.
+Roughly 20-30 GB in the WSL2 filesystem.
 
 ---
 
@@ -185,8 +185,8 @@ Ungated alternatives for testing: `microsoft/phi-2`, `mistralai/Mistral-7B-v0.1`
 
 ### Slow / inconsistent throughput
 
-- First run after a cold start will be slower than subsequent runs — vLLM JIT-compiles CUDA graphs and flashinfer kernels on first use. Let the warmup pass finish cleanly.
-- Thermal throttling: monitor temp with `watch -n 1 nvidia-smi`; wait 2–5 min between back-to-back sweeps on a hot card.
+- First run after a cold start will be slower than subsequent runs - vLLM JIT-compiles CUDA graphs and flashinfer kernels on first use. Let the warmup pass finish cleanly.
+- Thermal throttling: monitor temp with `watch -n 1 nvidia-smi`; wait 2-5 min between back-to-back sweeps on a hot card.
 - Close GPU-heavy apps (browsers with hardware accel, Discord, OBS) to eliminate contention.
 
 ### Deprecated CUDA module warnings

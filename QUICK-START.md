@@ -1,6 +1,6 @@
 # Quick Start
 
-End-to-end workflow for running vLLM benchmarks on an RTX 5090 (Blackwell) inside WSL2. Total hands-on time: ~20 minutes once the environment is set up. The concurrency sweep itself runs ~10–15 minutes per precision.
+End-to-end workflow for running vLLM benchmarks on an RTX 5090 (Blackwell) inside WSL2. Total hands-on time: ~20 minutes once the environment is set up. The concurrency sweep itself runs ~10-15 minutes per precision.
 
 ---
 
@@ -12,11 +12,11 @@ End-to-end workflow for running vLLM benchmarks on an RTX 5090 (Blackwell) insid
 # GOOD (fast):
 cd ~/llm-gpu-benchmark
 
-# BAD (10-100× slower):
+# BAD (10-100x slower):
 cd /mnt/c/Users/YourName/llm-gpu-benchmark
 ```
 
-Cross-OS file access via `/mnt/c/` is 10–100× slower. Keep code, models, and results in WSL2 native filesystem.
+Cross-OS file access via `/mnt/c/` is 10-100x slower. Keep code, models, and results in WSL2 native filesystem.
 
 ---
 
@@ -46,7 +46,7 @@ source ~/.bashrc
 huggingface-cli login
 ```
 
-If `nvcc` isn't found or you hit `Unsupported gpu architecture 'compute_120a'`, see `TROUBLESHOOTING.md` — SM120 requires CUDA 13+.
+If `nvcc` isn't found or you hit `Unsupported gpu architecture 'compute_120a'`, see `TROUBLESHOOTING.md` - SM120 requires CUDA 13+.
 
 ---
 
@@ -90,11 +90,11 @@ pip install -U vllm --pre --extra-index-url https://wheels.vllm.ai/nightly
 
 ## Pass 0: Smoke Tests (Do This First)
 
-Purpose: confirm a precision loads and serves successfully before committing to a 10–15 minute full sweep. Each smoke test is N=20 requests at concurrency 1 and 4.
+Purpose: confirm a precision loads and serves successfully before committing to a 10-15 minute full sweep. Each smoke test is N=20 requests at concurrency 1 and 4.
 
 > At the time of writing, the FP16 smoke test has been run. FP8 and NVFP4 smoke tests are next on the list but haven't been attempted yet on this setup.
 
-### Smoke Test 1 — FP16
+### Smoke Test 1 - FP16
 
 **Terminal 1 (vLLM server):**
 ```bash
@@ -116,7 +116,7 @@ python benchmark_vllm.py --model meta-llama/Llama-3.1-8B-Instruct --num-requests
 python benchmark_vllm.py --model meta-llama/Llama-3.1-8B-Instruct --num-requests 20 --concurrency 4 --workload short
 ```
 
-### Smoke Test 2 — FP8 (NVIDIA ModelOpt)
+### Smoke Test 2 - FP8 (NVIDIA ModelOpt)
 
 > Not yet attempted on this setup. Commands below follow the vLLM ModelOpt docs and are planned for the next run.
 
@@ -135,7 +135,7 @@ python benchmark_vllm.py --model nvidia/Llama-3.1-8B-Instruct-FP8 --num-requests
 python benchmark_vllm.py --model nvidia/Llama-3.1-8B-Instruct-FP8 --num-requests 20 --concurrency 4 --workload short
 ```
 
-### Smoke Test 3 — NVFP4 (NVIDIA ModelOpt FP4, Blackwell)
+### Smoke Test 3 - NVFP4 (NVIDIA ModelOpt FP4, Blackwell)
 
 > Not yet attempted on this setup. Commands below follow the vLLM ModelOpt docs for FP4 and are planned for the next run.
 
@@ -154,7 +154,7 @@ python benchmark_vllm.py --model nvidia/Llama-3.1-8B-Instruct-NVFP4 --num-reques
 python benchmark_vllm.py --model nvidia/Llama-3.1-8B-Instruct-NVFP4 --num-requests 20 --concurrency 4 --workload short
 ```
 
-If a precision fails to load, first confirm the vLLM nightly is recent and that PyTorch's CUDA arch list includes `sm_120` — see the pre-flight section above and `TROUBLESHOOTING.md`.
+If a precision fails to load, first confirm the vLLM nightly is recent and that PyTorch's CUDA arch list includes `sm_120` - see the pre-flight section above and `TROUBLESHOOTING.md`.
 
 ---
 
@@ -162,7 +162,7 @@ If a precision fails to load, first confirm the vLLM nightly is recent and that 
 
 Once smoke tests pass for a precision, run the full sweep. Replace the FP16 command with FP8 / NVFP4 variants for the other precisions (same pattern as the smoke tests).
 
-**Terminal 1 — vLLM server (FP16):**
+**Terminal 1 - vLLM server (FP16):**
 ```bash
 vllm serve meta-llama/Llama-3.1-8B-Instruct \
   --max-model-len 4096 \
@@ -170,7 +170,7 @@ vllm serve meta-llama/Llama-3.1-8B-Instruct \
   --max-num-seqs 32
 ```
 
-**Terminal 2 — benchmark + analysis:**
+**Terminal 2 - benchmark + analysis:**
 ```bash
 python benchmark_vllm.py \
   --model meta-llama/Llama-3.1-8B-Instruct \
@@ -216,7 +216,7 @@ results/
         └── graphs/                   # 6 PNGs (after analyze_results.py)
 ```
 
-Change `--workload medium` or `--workload long` to test longer prompts — results save to `results/{model-slug}/medium/` etc. without overwriting anything.
+Change `--workload medium` or `--workload long` to test longer prompts - results save to `results/{model-slug}/medium/` etc. without overwriting anything.
 
 ---
 

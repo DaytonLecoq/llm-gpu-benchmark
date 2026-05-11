@@ -30,7 +30,6 @@ class VLLMBenchmark:
         self.fixed_prompt = None  # Store fixed prompt for entire sweep
         self.workload = None  # Store workload for directory structure
         
-        # Define prompts once at class level
         self.prompts = {
             'short': """Write a Python function that implements a binary search algorithm. 
 The function should take a sorted list and a target value as parameters, 
@@ -58,7 +57,6 @@ Include example usage demonstrating all the methods.""",
 12. Performance comparison with a standard binary search tree showing the benefits of balancing"""
         }
         
-        # Collect system metadata
         self.metadata = self.collect_metadata()
         
     def collect_metadata(self) -> Dict[str, Any]:
@@ -69,14 +67,12 @@ Include example usage demonstrating all the methods.""",
             'base_url': self.base_url
         }
         
-        # vLLM version
         try:
             import vllm
             metadata['vllm_version'] = vllm.__version__
         except Exception:
             metadata['vllm_version'] = 'unknown'
         
-        # NVIDIA driver version
         try:
             result = subprocess.run(['nvidia-smi', '--query-gpu=driver_version', '--format=csv,noheader'],
                                   capture_output=True, text=True, timeout=5)
@@ -101,7 +97,7 @@ Include example usage demonstrating all the methods.""",
             metadata['cuda_driver_max'] = 'unknown'
 
         # Installed CUDA toolkit version (what actually compiles kernels).
-        # May differ from driver max — toolkit <= driver max.
+        # May differ from driver max - toolkit <= driver max.
         try:
             result = subprocess.run(['nvcc', '--version'], capture_output=True, text=True, timeout=5)
             cuda_toolkit = 'not_installed'
@@ -130,7 +126,6 @@ Include example usage demonstrating all the methods.""",
         except Exception:
             pass
         
-        # GPU name
         try:
             result = subprocess.run(['nvidia-smi', '--query-gpu=name', '--format=csv,noheader'],
                                   capture_output=True, text=True, timeout=5)
@@ -138,7 +133,6 @@ Include example usage demonstrating all the methods.""",
         except Exception:
             metadata['gpu_name'] = 'unknown'
         
-        # System info
         metadata['cpu_count'] = psutil.cpu_count()
         metadata['total_ram_gb'] = round(psutil.virtual_memory().total / (1024**3), 2)
         
@@ -183,7 +177,6 @@ Include example usage demonstrating all the methods.""",
                 'ram_percent': psutil.virtual_memory().percent
             }
             
-            # Disk I/O
             try:
                 disk_io = psutil.disk_io_counters()
                 stats['disk_read_mb'] = disk_io.read_bytes / (1024**2)
@@ -241,7 +234,6 @@ Include example usage demonstrating all the methods.""",
                     stream=True
                 )
                 
-                # Check status code before processing stream
                 if response.status_code != 200:
                     end_time = time.time()
                     return {
@@ -280,7 +272,6 @@ Include example usage demonstrating all the methods.""",
                 end_time = time.time()
                 latency_ms = (end_time - start_time) * 1000
                 
-                # Get actual token counts from usage data
                 if usage_data:
                     prompt_tokens = usage_data.get('prompt_tokens', 0)
                     completion_tokens = usage_data.get('completion_tokens', 0)
@@ -320,7 +311,6 @@ Include example usage demonstrating all the methods.""",
                 if response.status_code == 200:
                     data = response.json()
                     
-                    # Get actual token counts from API response
                     usage = data.get('usage', {})
                     prompt_tokens = usage.get('prompt_tokens', 0)
                     completion_tokens = usage.get('completion_tokens', 0)
@@ -375,7 +365,6 @@ Include example usage demonstrating all the methods.""",
         failed_requests = 0
         total_completion_tokens = 0
         
-        # Use fixed prompt if set, otherwise generate one
         if self.fixed_prompt:
             prompt = self.fixed_prompt
         else:
@@ -402,20 +391,17 @@ Include example usage demonstrating all the methods.""",
         
         print(f"\nRunning {num_requests} benchmark requests with concurrency {concurrency}...")
         
-        # Start GPU monitoring thread
         self.stop_monitoring.clear()
         gpu_monitor_thread = threading.Thread(target=self.monitor_gpu_stats, args=(0.5,))
         gpu_monitor_thread.daemon = True
         gpu_monitor_thread.start()
         
-        # Start system monitoring thread
         system_monitor_thread = threading.Thread(target=self.monitor_system_stats, args=(0.5,))
         system_monitor_thread.daemon = True
         system_monitor_thread.start()
         
         start_benchmark = time.time()
         
-        # Send requests concurrently with progress bar
         with ThreadPoolExecutor(max_workers=concurrency) as executor:
             futures = [executor.submit(self.send_request, prompt, max_tokens, measure_ttft) for _ in range(num_requests)]
             
@@ -438,24 +424,19 @@ Include example usage demonstrating all the methods.""",
         end_benchmark = time.time()
         total_time = end_benchmark - start_benchmark
         
-        # Stop monitoring
         self.stop_monitoring.set()
         gpu_monitor_thread.join(timeout=2)
         system_monitor_thread.join(timeout=2)
         
-        # Collect GPU stats
         gpu_samples = []
         while not self.gpu_stats_queue.empty():
             gpu_samples.append(self.gpu_stats_queue.get())
         
-        # Collect system stats
         system_samples = []
         while not self.system_stats_queue.empty():
             system_samples.append(self.system_stats_queue.get())
         
-        # Calculate statistics
         if latencies:
-            # Calculate GPU stats from samples
             if gpu_samples:
                 gpu_utils = [s['gpu_utilization'] for s in gpu_samples]
                 vram_usages = [s['vram_used_mb'] for s in gpu_samples]
@@ -485,7 +466,6 @@ Include example usage demonstrating all the methods.""",
                     'samples': 0
                 }
             
-            # Calculate system stats from samples
             if system_samples:
                 cpu_percents = [s['cpu_percent'] for s in system_samples]
                 ram_used = [s['ram_used_gb'] for s in system_samples]
@@ -511,7 +491,6 @@ Include example usage demonstrating all the methods.""",
                     'samples': 0
                 }
             
-            # Build latency stats
             latency_stats = {
                 'mean_ms': statistics.mean(latencies),
                 'median_ms': statistics.median(latencies),
@@ -523,7 +502,6 @@ Include example usage demonstrating all the methods.""",
                 'stddev_ms': statistics.stdev(latencies) if len(latencies) > 1 else 0
             }
             
-            # Add TTFT stats if measured
             if ttfts:
                 latency_stats['ttft_mean_ms'] = statistics.mean(ttfts)
                 latency_stats['ttft_median_ms'] = statistics.median(ttfts)
@@ -636,7 +614,6 @@ Include example usage demonstrating all the methods.""",
         with open(filepath, 'w', newline='') as f:
             writer = csv.writer(f)
             
-            # Header
             writer.writerow([
                 'Concurrency',
                 'Aggregate Throughput (tok/s)',
@@ -653,7 +630,6 @@ Include example usage demonstrating all the methods.""",
                 'Successful Requests'
             ])
             
-            # Data rows
             for r in self.results:
                 writer.writerow([
                     r.get('concurrency', 'N/A'),
@@ -696,7 +672,6 @@ Include example usage demonstrating all the methods.""",
         optimal_idx = scores.index(max(scores))
         optimal = self.results[optimal_idx]
         
-        # Find min and max concurrency results
         sorted_results = sorted(self.results, key=lambda x: x.get('concurrency', 0))
         min_conc = sorted_results[0]
         max_conc = sorted_results[-1]

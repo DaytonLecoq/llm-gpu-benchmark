@@ -1,5 +1,5 @@
 # Benchmark harness dependencies
-# vLLM is NOT installed from here — it needs the nightly wheels for RTX 5090 / Blackwell SM120.
+# vLLM is NOT installed from here - it needs the nightly wheels for RTX 5090 / Blackwell SM120.
 # See QUICK-START.md for the vLLM install command.
 #
 # Versions below are exact pins, matching the venv these benchmarks were run in.
